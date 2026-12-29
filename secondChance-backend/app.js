@@ -12,7 +12,7 @@ const app = express();
 app.use("*",cors());
 const port = 3060;
 
-// Connect to MongoDB; we just do this one time
+// Connect to MongoDB
 connectToDatabase().then(() => {
     pinoLogger.info('Connected to DB');
 })
@@ -22,13 +22,13 @@ app.use(express.json());
 
 // Route files
 
-// authRoutes Step 2: import the authRoutes
-//{{insert code here}}
+// Authentication API: Task 1
+const authRoutes = require('./routes/authRoutes');
 
-// Items API Task 1: import secondChanceItemsRoutes
+// Items API
 const secondChanceItemsRoutes = require('./routes/secondChanceItemsRoutes');
 
-// Search API Task 1: import searchRoutes
+// Search API
 const searchRoutes = require('./routes/searchRoutes');
 
 const pinoHttp = require('pino-http');
@@ -38,13 +38,13 @@ app.use(pinoHttp({ logger }));
 
 // Use Routes
 
-// authRoutes Step 2: add authRoutes to the server
-//{{insert code here}}
+// Authentication API: Task 2
+app.use('/api/auth', authRoutes);
 
-// Items API Task 2: register secondChanceItemsRoutes
+// Items API
 app.use('/api/secondchance/items', secondChanceItemsRoutes);
 
-// Search API Task 2: register searchRoutes
+// Search API
 app.use('/api/secondchance/search', searchRoutes);
 
 // Global Error Handler
