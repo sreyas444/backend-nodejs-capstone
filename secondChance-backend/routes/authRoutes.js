@@ -67,4 +67,68 @@ router.post('/register', async (req, res) => {
     }
 });
 
+router.post('/login', async (req, res) => {
+    try {
+        // Task 1: Connect to secondChance in MongoDB
+        const db = await connectToDatabase();
+
+        // Task 2: Access MongoDB users collection
+        const collection = db.collection("users");
+
+        const { email, password } = req.body;
+
+        if (!email || !password) {
+            return res.status(400).json({
+                message: "Email and password are required"
+            });
+        }
+
+        // Task 3: Check user credentials in the database
+        const user = await collection.findOne({ email });
+
+        if (user) {
+
+            // Task 4: Compare password with stored hashed password
+            const passwordMatch = await bcrypt.compare(
+                password,
+                user.password
+            );
+
+            if (!passwordMatch) {
+                return res.status(401).json({
+                    message: "Invalid credentials"
+                });
+            }
+
+            // Task 5: Fetch user details
+            const userName = `${user.firstName || ''} ${user.lastName || ''}`.trim();
+            const userEmail = user.email;
+
+            // Task 6: Create JWT authentication
+            const authtoken = jwt.sign(
+                { id: user._id },
+                process.env.JWT_SECRET,
+                { expiresIn: '1h' }
+            );
+
+            logger.info(`User logged in successfully: ${userEmail}`);
+
+            return res.json({
+                authtoken,
+                userName,
+                userEmail
+            });
+        }
+
+        // Task 7: Send message if user is not found
+        return res.status(404).json({
+            message: "User not found"
+        });
+
+    } catch (e) {
+        logger.error(e);
+        return res.status(500).send('Internal server error');
+    }
+});
+
 module.exports = router;
