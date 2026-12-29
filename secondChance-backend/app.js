@@ -1,62 +1,44 @@
 
-/*jshint esversion: 8 */
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const pinoLogger = require('./logger');
+/* jshint esversion: 8 */
+require('dotenv').config()
+const express = require('express')
+const cors = require('cors')
+const pinoLogger = require('./logger')
+const connectToDatabase = require('./models/db')
 
-const connectToDatabase = require('./models/db');
-const {loadData} = require("./util/import-mongo/index");
+const app = express()
+app.use('*', cors())
+const port = 3060
 
-const app = express();
-app.use("*",cors());
-const port = 3060;
-
-// Connect to MongoDB
 connectToDatabase().then(() => {
-    pinoLogger.info('Connected to DB');
+  pinoLogger.info('Connected to DB')
 })
-    .catch((e) => console.error('Failed to connect to DB', e));
+  .catch((e) => console.error('Failed to connect to DB', e))
 
-app.use(express.json());
+app.use(express.json())
 
-// Route files
+const authRoutes = require('./routes/authRoutes')
+const secondChanceItemsRoutes = require('./routes/secondChanceItemsRoutes')
+const searchRoutes = require('./routes/searchRoutes')
 
-// Authentication API: Task 1
-const authRoutes = require('./routes/authRoutes');
+const pinoHttp = require('pino-http')
+const logger = require('./logger')
 
-// Items API
-const secondChanceItemsRoutes = require('./routes/secondChanceItemsRoutes');
+app.use(pinoHttp({ logger }))
 
-// Search API
-const searchRoutes = require('./routes/searchRoutes');
+app.use('/api/auth', authRoutes)
+app.use('/api/secondchance/items', secondChanceItemsRoutes)
+app.use('/api/secondchance/search', searchRoutes)
 
-const pinoHttp = require('pino-http');
-const logger = require('./logger');
-
-app.use(pinoHttp({ logger }));
-
-// Use Routes
-
-// Authentication API: Task 2
-app.use('/api/auth', authRoutes);
-
-// Items API
-app.use('/api/secondchance/items', secondChanceItemsRoutes);
-
-// Search API
-app.use('/api/secondchance/search', searchRoutes);
-
-// Global Error Handler
 app.use((err, req, res, next) => {
-    console.error(err);
-    res.status(500).send('Internal Server Error');
-});
+  console.error(err)
+  res.status(500).send('Internal Server Error')
+})
 
-app.get("/",(req,res)=>{
-    res.send("Inside the server")
+app.get('/', (req, res) => {
+  res.send('Inside the server')
 })
 
 app.listen(port, () => {
-    console.log(`Server running on port ${port}`);
-});
+  console.log(`Server running on port ${port}`)
+})
